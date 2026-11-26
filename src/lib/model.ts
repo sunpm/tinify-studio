@@ -16,7 +16,8 @@ export type ResizeSpec = {
   height: number | null
 }
 export type ImageFile = {
-  id: string; name: string; size: number; preview: string; width: number; height: number
+  id: string; source: File; preview: string; width: number; height: number
+  output?: { url: string; size: number }
 }
 export type Job = { key: string; file: ImageFile; spec: ResizeSpec }
 export type Notify = (message: string, error?: boolean) => void

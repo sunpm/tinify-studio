@@ -35,7 +35,7 @@ export default function App() {
           </div>
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" disabled={importing}><RotateCcw />重置工作区</Button>
+              <Button variant="ghost" disabled={importing || workspace.compressingId !== null}><RotateCcw />重置工作区</Button>
             </DialogTrigger>
             <DialogContent className="bg-card">
               <DialogHeader>
@@ -53,7 +53,7 @@ export default function App() {
 
       <main className="mx-auto max-w-[1440px] space-y-5 px-5 py-6 sm:px-8">
         <div className="grid items-stretch gap-5 min-[900px]:grid-cols-[0.9fr_1.1fr]">
-          <ImagePanel files={files} importing={importing} dragging={workspace.dragging} setDragging={workspace.setDragging} importImages={workspace.importImages} removeImages={workspace.removeImages} />
+          <ImagePanel files={files} importing={importing} compressingId={workspace.compressingId} compressImage={workspace.compressImage} dragging={workspace.dragging} setDragging={workspace.setDragging} importImages={workspace.importImages} removeImages={workspace.removeImages} />
           <SizesPanel rows={rows} onChange={workspace.changeRows} busy={importing} error={sizeError} notify={notify} />
         </div>
 
