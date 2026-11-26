@@ -1,3 +1,5 @@
+import { validDimension } from './image-limits'
+
 export const methods = {
   fit: '完整放入',
   cover: '智能裁剪',
@@ -20,6 +22,9 @@ export type ImageFile = {
   output?: { url: string; size: number }
 }
 export type Job = { key: string; file: ImageFile; spec: ResizeSpec }
+export type OutputVersion = {
+  key: string; fileId: string; name: string; blob: Blob; url: string; width: number; height: number
+}
 export type Notify = (message: string, error?: boolean) => void
 
 export const GROUP_STORAGE_KEY = 'tinify-preset-groups'
@@ -28,9 +33,6 @@ export const quickSizes: SizeRow[] = [
   { label: '横版图片', width: 1200, height: 800, mode: 'fit' },
   { label: '商品缩略图', width: 300, height: 300, mode: 'thumb' },
 ]
-
-const validDimension = (n: unknown): n is number =>
-  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 10000
 
 function validSizes(value: unknown): value is SizeRow[] {
   return Array.isArray(value) && value.length > 0 && value.length <= 10 && value.every(row =>

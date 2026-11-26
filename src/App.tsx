@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { ImagePanel } from '@/components/image-panel'
 import { SizesPanel } from '@/components/sizes-panel'
+import { VersionsPanel } from '@/components/versions-panel'
 import { useWorkspace } from '@/hooks/use-workspace'
-import { errorText, getJobs } from '@/lib/model'
+import { errorText, getJobs, type Job } from '@/lib/model'
 import { cn } from '@/lib/utils'
 
 export default function App() {
@@ -20,9 +21,9 @@ export default function App() {
   }, [notice])
 
   let sizeError = ''
-  let total = 0
+  let jobs: Job[] = []
   try {
-    if (rows.length) total = getJobs(files, rows).length
+    if (rows.length) jobs = getJobs(files, rows)
   } catch (error) { sizeError = errorText(error) }
 
   return (
@@ -35,7 +36,7 @@ export default function App() {
           </div>
           <Dialog>
             <DialogTrigger asChild>
-              <Button variant="ghost" disabled={importing || workspace.compressingId !== null}><RotateCcw />重置工作区</Button>
+              <Button variant="ghost" disabled={workspace.busy}><RotateCcw />重置工作区</Button>
             </DialogTrigger>
             <DialogContent className="bg-card">
               <DialogHeader>
@@ -53,11 +54,11 @@ export default function App() {
 
       <main className="mx-auto max-w-[1440px] space-y-5 px-5 py-6 sm:px-8">
         <div className="grid items-stretch gap-5 min-[900px]:grid-cols-[0.9fr_1.1fr]">
-          <ImagePanel files={files} importing={importing} compressingId={workspace.compressingId} compressImage={workspace.compressImage} dragging={workspace.dragging} setDragging={workspace.setDragging} importImages={workspace.importImages} removeImages={workspace.removeImages} />
-          <SizesPanel rows={rows} onChange={workspace.changeRows} busy={importing} error={sizeError} notify={notify} />
+          <ImagePanel files={files} importing={importing} busy={workspace.busy} compressingId={workspace.compressingId} compressImage={workspace.compressImage} dragging={workspace.dragging} setDragging={workspace.setDragging} importImages={workspace.importImages} removeImages={workspace.removeImages} />
+          <SizesPanel rows={rows} onChange={workspace.changeRows} busy={workspace.busy} error={sizeError} notify={notify} />
         </div>
 
-        <p className="rounded-xl border bg-card px-5 py-4 text-sm font-semibold">{files.length} 张图片 · {total} 个输出版本</p>
+        <VersionsPanel fileCount={files.length} jobs={jobs} versions={workspace.versions} busy={workspace.busy} generation={workspace.generation} generate={workspace.generate} notify={notify} />
       </main>
 
       {notice && <div role={notice.error ? 'alert' : 'status'} className={cn('fixed right-5 bottom-5 z-[100] flex max-h-[50vh] w-[min(430px,calc(100vw-40px))] items-start gap-3 overflow-y-auto rounded-lg border bg-card p-4 shadow-lg', notice.error && 'border-destructive/30')}>

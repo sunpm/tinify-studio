@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 type Props = {
   files: ImageFile[]
   importing: boolean
+  busy: boolean
   compressingId: string | null
   compressImage: (file: ImageFile) => Promise<void>
   dragging: boolean
@@ -17,26 +18,26 @@ type Props = {
   removeImages: (ids: string[]) => void
 }
 
-export function ImagePanel({ files, importing, compressingId, compressImage, dragging, setDragging, importImages, removeImages }: Props) {
+export function ImagePanel({ files, importing, busy, compressingId, compressImage, dragging, setDragging, importImages, removeImages }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <section className="panel flex flex-col" aria-labelledby="images-title">
       <div className="panel-heading">
         <h2 id="images-title" className="flex items-center gap-2.5 font-semibold">原始图片<Badge variant="secondary">{files.length}</Badge></h2>
-        <Button variant="ghost" size="sm" disabled={importing || compressingId !== null || !files.length} onClick={() => removeImages(files.map(file => file.id))}>清空列表</Button>
+        <Button variant="ghost" size="sm" disabled={busy || !files.length} onClick={() => removeImages(files.map(file => file.id))}>清空列表</Button>
       </div>
       <div className="flex flex-1 flex-col p-5">
         <button
           type="button"
-          disabled={importing}
+          disabled={busy}
           className={cn('group flex min-h-44 w-full flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-primary/30 bg-accent/30 px-4 py-7 text-center transition-colors hover:border-primary hover:bg-accent/70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60', dragging && 'border-primary bg-accent ring-2 ring-primary/20')}
           onClick={() => inputRef.current?.click()}
-          onDragOver={event => { event.preventDefault(); if (!importing) setDragging(true) }}
+          onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={event => {
             event.preventDefault()
             setDragging(false)
-            if (!importing) void importImages(Array.from(event.dataTransfer.files))
+            if (!busy) void importImages(Array.from(event.dataTransfer.files))
           }}
         >
           <span className="relative text-primary">
@@ -62,10 +63,10 @@ export function ImagePanel({ files, importing, compressingId, compressImage, dra
             </div>
             {file.output
               ? <Button variant="outline" size="sm" asChild><a href={file.output.url} download={file.source.name}>下载</a></Button>
-              : <Button variant="outline" size="sm" disabled={compressingId !== null} onClick={() => void compressImage(file)}>
+              : <Button variant="outline" size="sm" disabled={busy} onClick={() => void compressImage(file)}>
                   {compressingId === file.id ? '压缩中…' : '压缩原图'}
                 </Button>}
-            <Button variant="ghost" size="icon-xs" disabled={importing || compressingId === file.id} aria-label={`移除 ${file.source.name}`} onClick={() => removeImages([file.id])}><X /></Button>
+            <Button variant="ghost" size="icon-xs" disabled={busy} aria-label={`移除 ${file.source.name}`} onClick={() => removeImages([file.id])}><X /></Button>
           </div>)}
         </div>
         </>}
