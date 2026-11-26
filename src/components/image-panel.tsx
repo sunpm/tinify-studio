@@ -2,41 +2,38 @@ import { useRef } from 'react'
 import { Images, LoaderCircle, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { native } from '@/lib/backend'
 import { sizeText, type ImageFile } from '@/lib/model'
 import { cn } from '@/lib/utils'
 
 type Props = {
   files: ImageFile[]
-  busy: boolean
   importing: boolean
   dragging: boolean
   setDragging: (value: boolean) => void
-  importNative: () => Promise<void>
-  importBrowser: (files: File[]) => Promise<void>
-  removeImages: (ids: string[]) => Promise<void>
+  importImages: (files: File[]) => Promise<void>
+  removeImages: (ids: string[]) => void
 }
 
-export function ImagePanel({ files, busy, importing, dragging, setDragging, importNative, importBrowser, removeImages }: Props) {
+export function ImagePanel({ files, importing, dragging, setDragging, importImages, removeImages }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <section className="panel flex flex-col" aria-labelledby="images-title">
       <div className="panel-heading">
         <h2 id="images-title" className="flex items-center gap-2.5 font-semibold">原始图片<Badge variant="secondary">{files.length}</Badge></h2>
-        <Button variant="ghost" size="sm" disabled={busy || !files.length} onClick={() => void removeImages(files.map(file => file.id))}>清空列表</Button>
+        <Button variant="ghost" size="sm" disabled={importing || !files.length} onClick={() => removeImages(files.map(file => file.id))}>清空列表</Button>
       </div>
       <div className="flex flex-1 flex-col p-5">
         <button
           type="button"
-          disabled={busy}
+          disabled={importing}
           className={cn('group flex min-h-44 w-full flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-primary/30 bg-accent/30 px-4 py-7 text-center transition-colors hover:border-primary hover:bg-accent/70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60', dragging && 'border-primary bg-accent ring-2 ring-primary/20')}
-          onClick={() => { if (native) void importNative(); else inputRef.current?.click() }}
-          onDragOver={event => { if (!native) { event.preventDefault(); if (!busy) setDragging(true) } }}
-          onDragLeave={() => { if (!native) setDragging(false) }}
+          onClick={() => inputRef.current?.click()}
+          onDragOver={event => { event.preventDefault(); if (!importing) setDragging(true) }}
+          onDragLeave={() => setDragging(false)}
           onDrop={event => {
             event.preventDefault()
             setDragging(false)
-            if (!native && !busy) void importBrowser(Array.from(event.dataTransfer.files))
+            if (!importing) void importImages(Array.from(event.dataTransfer.files))
           }}
         >
           <span className="relative text-primary">
@@ -54,8 +51,7 @@ export function ImagePanel({ files, busy, importing, dragging, setDragging, impo
           {files.map(file => <div key={file.id} className="flex items-center gap-3 py-3">
             <img src={file.preview} alt={file.name} className="size-11 shrink-0 rounded-md border bg-muted object-contain" />
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium" title={file.name}>{file.name}</p><p className="mt-1 text-xs text-muted-foreground tabular-nums">{file.width > 0 && `${file.width} × ${file.height} · `}{sizeText(file.size)}</p></div>
-            <span className={cn('shrink-0 text-xs text-muted-foreground', file.status?.includes('失败') && 'text-destructive', file.status === '处理中' && 'text-primary')}>{file.status ?? '待处理'}</span>
-            <Button variant="ghost" size="icon-xs" disabled={busy} aria-label={`移除 ${file.name}`} onClick={() => void removeImages([file.id])}><X /></Button>
+            <Button variant="ghost" size="icon-xs" disabled={importing} aria-label={`移除 ${file.name}`} onClick={() => removeImages([file.id])}><X /></Button>
           </div>)}
         </div>
         </>}
@@ -63,7 +59,7 @@ export function ImagePanel({ files, busy, importing, dragging, setDragging, impo
       <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp,image/avif" multiple hidden onChange={event => {
         const files = Array.from(event.target.files ?? [])
         event.target.value = ''
-        void importBrowser(files)
+        void importImages(files)
       }} />
     </section>
   )

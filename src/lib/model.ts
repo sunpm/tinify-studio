@@ -15,18 +15,10 @@ export type ResizeSpec = {
   width: number | null
   height: number | null
 }
-export type ImageInfo = { id: string; name: string; size: number; preview: string }
-export type ImageFile = ImageInfo & {
-  width: number
-  height: number
-  status?: '待处理' | '处理中' | '已处理' | '部分失败' | '失败'
-}
-export type ProcessResult = {
-  id: string; name: string; size: number; width: number; height: number; count: number | null
+export type ImageFile = {
+  id: string; name: string; size: number; preview: string; width: number; height: number
 }
 export type Job = { key: string; file: ImageFile; spec: ResizeSpec }
-export type Result = ProcessResult & { key: string; fileName: string; spec: ResizeSpec }
-export type Failure = Job & { message: string }
 export type Notify = (message: string, error?: boolean) => void
 
 export const GROUP_STORAGE_KEY = 'tinify-preset-groups'
