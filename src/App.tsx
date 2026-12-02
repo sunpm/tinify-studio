@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, CircleAlert, Image, RotateCcw, X } from 'lucide-react'
+import { Check, CircleAlert, RotateCcw, X } from 'lucide-react'
+import studioIcon from '../icon.svg'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { ImagePanel } from '@/components/image-panel'
@@ -31,7 +32,7 @@ export default function App() {
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-[10px] bg-primary text-white"><Image className="size-5" strokeWidth={1.75} /></span>
+            <img src={studioIcon} alt="" width={36} height={36} />
             <h1 className="text-lg font-semibold tracking-tight">Tinify Studio</h1>
           </div>
           <Dialog>
