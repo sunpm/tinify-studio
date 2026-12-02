@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
-import { IMAGE_TYPES, MAX_IMAGE_BYTES } from '@/lib/image-limits'
-import { dimensions, errorText, type ImageFile, type Job, type Notify, type OutputVersion, type ResizeSpec, type SizeRow } from '@/lib/model'
+import { IMAGE_TYPES } from '@/lib/image-limits'
+import { dimensions, errorText, uploadLimit, type ImageFile, type Job, type Notify, type OutputVersion, type ResizeSpec, type SizeRow } from '@/lib/model'
 
 async function requestImage(path: string, init?: RequestInit) {
   const response = await fetch(path, init)
@@ -38,7 +38,11 @@ export function useWorkspace(notify: Notify) {
     let total = files.reduce((sum, file) => sum + file.source.size, 0)
     try {
       for (const file of list) {
-        if (files.length + added.length >= 20 || file.size === 0 || file.size > MAX_IMAGE_BYTES ||
+        if (file.size > uploadLimit.bytes) {
+          errors.push(`${file.name}：单张图片不能超过 ${uploadLimit.label}。`)
+          continue
+        }
+        if (files.length + added.length >= 20 || file.size === 0 ||
           total + file.size > 100 * 1024 * 1024 || !IMAGE_TYPES.includes(file.type)) {
           errors.push(`${file.name}：格式或大小超出限制。`)
           continue
