@@ -1,9 +1,9 @@
-import { IMAGE_TYPES, MAX_IMAGE_BYTES, validDimension } from '../src/lib/image-limits'
+import { CLOUD_IMAGE_BYTES, IMAGE_TYPES, validDimension } from '../src/lib/image-limits.js'
 
 const outputRoot = 'https://api.tinify.com/output/'
 
 function tinifyError(status: number) {
-  if (status === 401) return new Response('Tinify API Key 无效，请检查 Worker 的密钥。', { status: 502 })
+  if (status === 401) return new Response('Tinify API Key 无效，请检查 TINIFY_API_KEY。', { status: 502 })
   if (status === 404) return new Response('Tinify 图片源已失效，请移除原图并重新导入。', { status })
   if (status === 429) return new Response('Tinify 请求受限，请检查压缩额度或稍后重试。', { status })
   if (status === 400 || status === 415) return new Response('Tinify 无法处理这张图片，请检查图片格式或输出尺寸。', { status })
@@ -37,20 +37,22 @@ async function readOutput(id: string, authorization: string, resize?: NonNullabl
   return new Response(output.body, { headers })
 }
 
-async function upload(request: Request, authorization: string, returnOriginal: boolean) {
+async function upload(request: Request, authorization: string, maxBytes: number, returnOriginal: boolean) {
   if (!IMAGE_TYPES.includes(request.headers.get('Content-Type') ?? '')) {
     return new Response('支持 PNG、JPEG、WebP 和 AVIF 图片。', { status: 415 })
   }
   const length = request.headers.get('Content-Length')
   if (length === null) return new Response('上传时需要包含图片大小。', { status: 411 })
-  if (Number(length) > MAX_IMAGE_BYTES) return new Response('单张图片不能超过 20 MB。', { status: 413 })
+  if (Number(length) > maxBytes) return new Response('图片大小超出单张上传上限。', { status: 413 })
   if (!request.body || Number(length) === 0) return new Response('请选择非空图片。', { status: 400 })
-  const response = await fetch('https://api.tinify.com/shrink', {
+  const init = {
     method: 'POST',
-    headers: { Authorization: authorization, 'Content-Type': 'application/octet-stream' },
+    headers: { Authorization: authorization, 'Content-Type': 'application/octet-stream', 'Content-Length': length },
     body: request.body,
-    redirect: 'manual',
-  })
+    duplex: 'half',
+    redirect: 'manual' as const,
+  }
+  const response = await fetch('https://api.tinify.com/shrink', init)
   if (!response.ok) return tinifyError(response.status)
   const location = response.headers.get('Location')
   const id = location?.startsWith(outputRoot) && location.slice(outputRoot.length)
@@ -58,7 +60,7 @@ async function upload(request: Request, authorization: string, returnOriginal: b
   return returnOriginal ? readOutput(id, authorization) : new Response(id, { status: 201, headers: { 'Cache-Control': 'no-store' } })
 }
 
-async function handle(request: Request, env: { TINIFY_API_KEY?: string }) {
+async function handle(request: Request, apiKey: string | undefined, maxBytes: number) {
   const { pathname } = new URL(request.url)
   const isUpload = pathname === '/api/sources' || pathname === '/api/compress'
   const source = /^\/api\/sources\/([\w-]+)$/.exec(pathname)
@@ -66,17 +68,19 @@ async function handle(request: Request, env: { TINIFY_API_KEY?: string }) {
   if (request.method !== 'POST' && !(source && request.method === 'GET')) {
     return new Response(null, { status: 405, headers: { Allow: isUpload ? 'POST' : 'GET, POST' } })
   }
-  if (!env.TINIFY_API_KEY) return new Response('请先为 Worker 配置 TINIFY_API_KEY。', { status: 503 })
-  const authorization = `Basic ${btoa('api:' + env.TINIFY_API_KEY)}`
-  if (!source) return upload(request, authorization, pathname === '/api/compress')
+  if (!apiKey) return new Response('请先配置 TINIFY_API_KEY。', { status: 503 })
+  const authorization = `Basic ${btoa('api:' + apiKey)}`
+  if (!source) return upload(request, authorization, maxBytes, pathname === '/api/compress')
   if (request.method === 'GET') return readOutput(source[1], authorization)
   const resize = parseResize(await request.json().catch(() => null))
   if (!resize) return new Response('缩放方式或尺寸无效，宽高须为 1–10000 的整数。', { status: 400 })
   return readOutput(source[1], authorization, resize)
 }
 
-export default {
-  fetch(request: Request, env: { TINIFY_API_KEY?: string }) {
-    return handle(request, env).catch(() => new Response('无法连接 Tinify，请稍后重试。', { status: 502 }))
-  },
+export function handleImageRequest(request: Request, apiKey: string | undefined, maxBytes: number) {
+  return handle(request, apiKey, maxBytes).catch(() => new Response('无法连接 Tinify，请稍后重试。', { status: 502 }))
+}
+
+export function cloudImageRequest(request: Request) {
+  return handleImageRequest(request, process.env.TINIFY_API_KEY, CLOUD_IMAGE_BYTES)
 }

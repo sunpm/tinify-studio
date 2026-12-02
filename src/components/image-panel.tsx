@@ -3,7 +3,7 @@ import { Images, LoaderCircle, Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { IMAGE_TYPES } from '@/lib/image-limits'
-import { sizeText, type ImageFile } from '@/lib/model'
+import { sizeText, uploadLimit, type ImageFile } from '@/lib/model'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -46,7 +46,7 @@ export function ImagePanel({ files, importing, busy, compressingId, compressImag
           </span>
           <span className="text-sm font-semibold">{importing ? '正在导入图片…' : dragging ? '松开以添加图片' : '点击选择或拖入图片'}</span>
         </button>
-        <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">PNG / JPEG / WebP / AVIF · 单张 ≤ 20 MB · 最多 20 张 · 共 ≤ 100 MB</p>
+        <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">PNG / JPEG / WebP / AVIF · 单张 ≤ {uploadLimit.label} · 最多 20 张 · 共 ≤ 100 MB</p>
         {files.length > 0 && <>
         <div className="mt-6 mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>图片列表</span><span className="tabular-nums">{sizeText(files.reduce((sum, file) => sum + file.source.size, 0))} / 100 MB</span>

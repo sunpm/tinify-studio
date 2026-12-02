@@ -1,53 +1,51 @@
 # Tinify Studio
 
-在浏览器中使用 TinyPNG 压缩原图、批量生成不同尺寸的图片，单张下载或打包为 ZIP。网页和图片处理接口部署在同一个 Cloudflare Worker，部署者使用自己的 Tinify API Key。
+用 TinyPNG 压缩 PNG、JPEG、WebP 和 AVIF 图片，保留原尺寸或批量生成多个尺寸，支持单张下载和 ZIP 打包。打开已部署的网站就能使用。自己运行或部署时需要 Tinify API Key，图片由 Tinify 在线处理。
 
-## 使用
+## 本地安装
 
-1. 选择或拖入 PNG、JPEG、WebP、AVIF 图片。最多 20 张，单张上限 20 MB，合计上限 100 MB。
-2. 如需保留原尺寸，点图片右侧的「压缩原图」，完成后点「下载」。
-3. 如需多个尺寸，在右侧添加 1–10 个尺寸或加载已保存的预设，再点「生成版本」。每个尺寸可选完整放入、智能裁剪、主体缩略图、按宽或按高缩放，宽高范围为 1–10000 px。
-4. 结果列表显示实际宽高和大小。「下载」保存单个版本，「下载 ZIP」打包当前选择中已生成的版本。
+准备 Git、Node.js 22.12 或更高版本和 npm，申请自己的 [Tinify API Key](https://tinypng.com/developers)。
 
-同一张已导入的图片只上传一次。压缩原图、切换尺寸或加载预设都会复用该图片源；相同尺寸和缩放方式只生成一次。部分版本生成失败时，再点「生成版本」会从未完成的版本继续。Tinify 图片源有效期为 8 小时，过期后要生成新版本，请重新导入原图。[Tinify 图片处理文档](https://tinypng.com/developers/reference#resizing-images)
-
-移除图片或重置工作区会清除对应的下载结果。尺寸预设保存在当前网站的浏览器存储中，刷新后仍可加载。
-
-## 部署到自己的 Cloudflare Workers
-
-准备一个 Cloudflare 免费账号、[Tinify API Key](https://tinypng.com/developers)，以及 Node.js 22.12+ 和 npm。
-
-1. 克隆本仓库，在项目根目录安装依赖并登录自己的 Cloudflare 账号。
+1. 克隆仓库并安装依赖。
 
    ```sh
+   git clone https://github.com/sunpm/tinify-studio.git
+   cd tinify-studio
    npm ci
-   npx wrangler login
    ```
 
-2. 确认 `wrangler.jsonc` 中的 `name`。默认值是 `tinify-studio`，如果你的账号已用这个名字部署其他应用，先换一个名字。运行以下命令，将网页和 Worker 一起部署。首次使用 Workers 时，按 Wrangler 提示开通账号的 `workers.dev` 子域名。
+2. 在项目根目录复制一份 `.env.example`，命名为 `.env.local`。用文本编辑器打开副本，在等号后填入自己的密钥并保存。
+
+   ```dotenv
+   TINIFY_API_KEY=你的密钥
+   ```
+
+3. 在项目根目录启动网页和图片接口。
 
    ```sh
-   npm run deploy
+   npm run dev
    ```
 
-3. 将自己的 Key 写入该 Worker 的 Secret。在命令提示时粘贴密钥。
+   打开 [本地工作区](http://127.0.0.1:1420)。保持终端运行，用完后按 `Ctrl+C` 停止。以后在同一目录再次运行 `npm run dev` 即可。
 
-   ```sh
-   npx wrangler secret put TINIFY_API_KEY
-   ```
+## 处理图片
 
-4. 打开部署命令输出的 `https://<worker-name>.<subdomain>.workers.dev`，选一张图片，点「压缩原图」，再点「下载」。后续更新代码时重新运行 `npm run deploy` 即可复用已配置的 Secret。
+在「原始图片」中点击选择文件，或将图片拖入虚线框。每批最多 20 张，合计不超过 100 MB。本地单张上限为 **20 MB**，Netlify 和 Vercel 部署单张上限为 **4.5 MB**。超过云端上限的图片可在本地工作区处理。
 
-能访问这个站点的人都可以使用部署者的 TinyPNG 额度。如果只供自己或团队使用，可以用 Cloudflare Access 限定访问账号。[配置 workers.dev 访问权限](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)
+- **保留原尺寸**。点图片旁的「压缩原图」。完成后可以看到压缩前后的文件大小，点「下载」保存图片。
+- **生成多个尺寸**。选择「快速添加」中的常用尺寸，或点「添加自定义尺寸」，最多添加 10 个。选「完整放入」可保留整张图，选「智能裁剪」可填满目标宽高，选「主体缩略图」可优先保留主体。「按宽缩放」或「按高缩放」只需填写一边，另一边按比例计算。尺寸范围为 1–10000 px。
+- **下载版本**。点「生成版本」后可逐个下载，也可点「下载 ZIP」打包当前尺寸下已生成的版本。中途中断时可再次点「生成版本」，继续处理剩余版本。
+- **复用尺寸**。点「保存为预设」并命名。下次在同一浏览器、同一站点选择预设并点「加载」。重置工作区会清空当前图片和尺寸，已保存的预设仍可使用。
 
-每张图片独立上传。Worker 将原图转发到 Tinify，使用返回的图片源生成各个版本。ZIP 在浏览器中使用已下载的结果打包。Cloudflare 免费域名方案允许单次请求体最大 100 MB，处理 20 MB 图片无需对象存储。[Workers 限制](https://developers.cloudflare.com/workers/platform/limits/#request-limits) · [Tinify HTTP API](https://tinypng.com/developers/reference#compressing-images)
+同一张已导入的原图会在首次处理时上传，后续压缩或调整尺寸会复用它。Tinify 保留图片源 8 小时。过期后要生成新版本，请移除图片并重新导入。[Tinify 图片处理文档](https://tinypng.com/developers/reference#compressing-images)
 
-## 本地开发
+## 部署到 Netlify 或 Vercel
 
-安装依赖后，在项目根目录将 `.env.example` 复制为 `.env.local`，填入自己的 `TINIFY_API_KEY`。这个文件已被 Git 忽略。本地 Worker 会使用这个 Key 调用真实的 Tinify 服务。
+将仓库导入其中一个平台。使用仓库根目录作为项目目录，构建命令为 `npm run build`，输出目录为 `dist`。平台会同时发布网页和图片处理函数。
 
-```sh
-npm run dev
-```
+| 平台 | 部署步骤 |
+| --- | --- |
+| Netlify | 从 Git 导入仓库，使用仓库中的构建设置。在项目环境变量中添加 `TINIFY_API_KEY`，使其对 Functions 生效，选择部署。 |
+| Vercel | 新建项目并导入仓库，框架选择 Vite。在项目环境变量中添加 `TINIFY_API_KEY`，为 Production 启用后部署项目。如需预览部署也能处理图片，同时选择 Preview。 |
 
-打开 `http://127.0.0.1:1420`。使用 `npm run check` 检查前端和 Worker 的 TypeScript 类型。
+打开平台生成的网址，选一张小于 4.5 MB 的图片，点「压缩原图」并下载。站点访客处理图片时会使用部署者的 Tinify 额度。更换密钥后，请重新部署以使新值生效。[Netlify 部署文档](https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/) · [Vercel 部署文档](https://vercel.com/docs/frameworks/frontend/vite)

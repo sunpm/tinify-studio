@@ -1,4 +1,9 @@
-import { validDimension } from './image-limits'
+import { CLOUD_IMAGE_BYTES, LOCAL_IMAGE_BYTES, validDimension } from './image-limits'
+
+declare const __CLOUD_DEPLOYMENT__: boolean
+export const uploadLimit = __CLOUD_DEPLOYMENT__
+  ? { bytes: CLOUD_IMAGE_BYTES, label: '4.5 MB' }
+  : { bytes: LOCAL_IMAGE_BYTES, label: '20 MB' }
 
 export const methods = {
   fit: '完整放入',
