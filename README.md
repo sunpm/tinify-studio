@@ -41,11 +41,11 @@
 
 ## 部署到 Netlify 或 Vercel
 
-将仓库导入其中一个平台。使用仓库根目录作为项目目录，构建命令为 `npm run build`，输出目录为 `dist`。平台会同时发布网页和图片处理函数。
+将仓库导入其中一个平台，使用仓库根目录作为项目目录。平台会读取对应的配置文件，同时发布网页和图片处理函数。部署前添加环境变量 `TINIFY_API_KEY`。
 
-| 平台 | 部署步骤 |
-| --- | --- |
-| Netlify | 从 Git 导入仓库，使用仓库中的构建设置。在项目环境变量中添加 `TINIFY_API_KEY`，使其对 Functions 生效，选择部署。 |
-| Vercel | 新建项目并导入仓库，框架选择 Vite。在项目环境变量中添加 `TINIFY_API_KEY`，为 Production 启用后部署项目。如需预览部署也能处理图片，同时选择 Preview。 |
+| 平台 | 部署配置 | 密钥作用范围 |
+| --- | --- | --- |
+| Netlify | [netlify.toml](./netlify.toml) | 选择包含 Functions 的作用域。 |
+| Vercel | [vercel.json](./vercel.json) | 选择 Production。如需在预览部署中处理图片，同时选择 Preview。 |
 
 打开平台生成的网址，选一张小于 4.5 MB 的图片，点「压缩原图」并下载。站点访客处理图片时会使用部署者的 Tinify 额度。更换密钥后，请重新部署以使新值生效。[Netlify 部署文档](https://docs.netlify.com/build/frameworks/framework-setup-guides/vite/) · [Vercel 部署文档](https://vercel.com/docs/frameworks/frontend/vite)
